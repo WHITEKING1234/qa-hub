@@ -1,0 +1,36 @@
+# Автотесты по команде QA Console (кнопка «Запустить», расписания).
+# QA Console запускает pipeline через trigger API и передаёт переменные:
+#   QA_RUN_ID, GREP, BASE_URL, QA_CONSOLE_URL, QA_ENVIRONMENT.
+# Репортер QA Console шлёт результаты обратно по мере выполнения.
+# Переменная проекта QA_CONSOLE_TOKEN (Settings → CI/CD → Variables, Masked) = QA_CONSOLE_TOKEN на сервере QA Console.
+# Обычные push пайплайн не запускают — бесплатные минуты CI тратятся только на прогоны из QA Console.
+
+e2e:
+  image: mcr.microsoft.com/playwright:v1.66.1-noble # та же версия, что @playwright/test в package.json
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "trigger" && $QA_RUN_ID
+  timeout: 60m
+  variables:
+    PW_CHANNEL: chromium
+    npm_config_cache: $CI_PROJECT_DIR/.npm
+  cache:
+    key:
+      files: [package-lock.json]
+    paths: [.npm/]
+  script:
+    - npm ci
+    # репортер берём с сервера QA Console — так он всегда той же версии, что и консоль
+    - node -e "fetch(process.env.QA_CONSOLE_URL + '/api/reporter').then(async (r) => { if (!r.ok) throw new Error('reporter ' + r.status); require('fs').writeFileSync('qa-reporter.cjs', await r.text()); })"
+    - touch .tests-started
+    # GREP передаётся переменной, а не подстановкой в YAML — так безопаснее
+    - if [ -n "$GREP" ]; then npx playwright test --reporter=line,./qa-reporter.cjs --grep "$GREP"; else npx playwright test --reporter=line,./qa-reporter.cjs; fi
+  after_script:
+    # если упала подготовка (npm ci, загрузка репортера) — закрываем прогон, чтобы он не висел «в работе»
+    - |
+      if [ "$CI_JOB_STATUS" != "success" ] && [ ! -f .tests-started ]; then
+        node -e "fetch(process.env.QA_CONSOLE_URL + '/api/runs/' + process.env.QA_RUN_ID + '/events', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.QA_CONSOLE_TOKEN }, body: JSON.stringify({ events: [{ type: 'end', status: 'failed' }] }) }).catch(() => {})"
+      fi
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths: [playwright-report/, test-results/]

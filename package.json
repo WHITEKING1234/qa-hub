@@ -1,0 +1,16 @@
+{
+  "name": "qa-hub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "QA Hub — тест-кейсы, автотесты, раны, отчёты и мониторинг",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@playwright/test": "^1.66.1",
+    "chart.js": "^4.6.3",
+    "express": "^4.22.3"
+  }
+}

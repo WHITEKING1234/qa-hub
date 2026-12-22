@@ -1,0 +1,17 @@
+{
+  "seq": { "case": 6, "run": 0 },
+  "cases": [
+    { "id": 1, "title": "Главная страница открывается", "suite": "smoke", "priority": "high", "preconditions": "Открыт браузер", "steps": [{ "action": "Открыть BASE_URL", "expected": "Заголовок страницы содержит TodoMVC, видно поле ввода" }], "tags": ["ui"], "status": "active", "automated": true, "createdAt": "2026-12-18T10:00:00.000Z", "updatedAt": "2026-12-18T10:00:00.000Z" },
+    { "id": 2, "title": "Добавление задачи", "suite": "smoke", "priority": "high", "preconditions": "Открыта главная страница", "steps": [{ "action": "Ввести текст «Купить молоко» в поле ввода", "expected": "Текст отображается в поле" }, { "action": "Нажать Enter", "expected": "Задача появилась в списке" }], "tags": ["ui", "crud"], "status": "active", "automated": true, "createdAt": "2026-12-18T10:00:00.000Z", "updatedAt": "2026-12-18T10:00:00.000Z" },
+    { "id": 3, "title": "Отметка задачи выполненной", "suite": "regression", "priority": "medium", "preconditions": "В списке есть задача", "steps": [{ "action": "Кликнуть чекбокс у задачи", "expected": "Задача зачёркнута, счётчик уменьшился" }], "tags": ["ui"], "status": "active", "automated": true, "createdAt": "2026-12-18T10:00:00.000Z", "updatedAt": "2026-12-18T10:00:00.000Z" },
+    { "id": 4, "title": "Удаление задачи", "suite": "regression", "priority": "medium", "preconditions": "В списке есть задача", "steps": [{ "action": "Навести курсор на задачу", "expected": "Появилась кнопка ×" }, { "action": "Нажать ×", "expected": "Задача удалена из списка" }], "tags": ["ui", "crud"], "status": "active", "automated": true, "createdAt": "2026-12-18T10:00:00.000Z", "updatedAt": "2026-12-18T10:00:00.000Z" },
+    { "id": 5, "title": "Фильтр «Active»", "suite": "regression", "priority": "low", "preconditions": "В списке есть выполненная и невыполненная задачи", "steps": [{ "action": "Нажать фильтр Active", "expected": "Показаны только невыполненные задачи" }], "tags": ["ui", "filters"], "status": "active", "automated": true, "createdAt": "2026-12-18T10:00:00.000Z", "updatedAt": "2026-12-18T10:00:00.000Z" },
+    { "id": 6, "title": "Редактирование задачи двойным кликом", "suite": "regression", "priority": "medium", "preconditions": "В списке есть задача", "steps": [{ "action": "Дважды кликнуть по тексту задачи", "expected": "Открылось поле редактирования" }, { "action": "Изменить текст и нажать Enter", "expected": "Текст задачи обновился" }], "tags": ["ui"], "status": "active", "automated": false, "createdAt": "2026-12-18T10:00:00.000Z", "updatedAt": "2026-12-18T10:00:00.000Z" }
+  ],
+  "runs": [],
+  "settings": {
+    "baseURL": "https://demo.playwright.dev/todomvc/",
+    "workers": 2,
+    "monitor": { "enabled": false, "intervalMin": 30, "suite": "smoke", "lastRunAt": null }
+  }
+}

@@ -1,0 +1,66 @@
+# Автотесты по команде QA Console (кнопка «Запустить» → GitHub Actions, расписания).
+# QA Console вызывает этот workflow через API (workflow_dispatch) и передаёт ID прогона;
+# репортер шлёт результаты обратно по мере выполнения.
+# Секрет репозитория QA_CONSOLE_TOKEN = переменная QA_CONSOLE_TOKEN на сервере QA Console.
+name: QA Console autotests
+
+on:
+  workflow_dispatch:
+    inputs:
+      qa_run_id:
+        description: ID прогона в QA Console
+        required: true
+      grep:
+        description: Фильтр тестов (--grep)
+        required: false
+        default: ""
+      base_url:
+        description: BASE_URL стенда
+        required: false
+        default: ""
+      qa_console_url:
+        description: Адрес QA Console
+        required: true
+      environment:
+        description: Окружение
+        required: false
+        default: staging
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Скачать репортер QA Console
+        run: curl -fsSL "$QA_CONSOLE_URL/api/reporter" -o qa-reporter.cjs
+        env:
+          QA_CONSOLE_URL: ${{ inputs.qa_console_url }}
+      - name: Автотесты
+        id: tests
+        env:
+          QA_CONSOLE_URL: ${{ inputs.qa_console_url }}
+          QA_RUN_ID: ${{ inputs.qa_run_id }}
+          QA_CONSOLE_TOKEN: ${{ secrets.QA_CONSOLE_TOKEN }}
+          BASE_URL: ${{ inputs.base_url }}
+          GREP: ${{ inputs.grep }}
+          PW_CHANNEL: chromium
+        # grep передаётся через переменную окружения, а не подстановкой в команду — так безопаснее
+        run: npx playwright test --reporter=line,./qa-reporter.cjs ${GREP:+--grep "$GREP"}
+      # если упала подготовка (npm ci, установка браузера) — закрываем прогон, чтобы он не висел «в работе»
+      - name: Сообщить QA Console о сбое
+        if: failure() && steps.tests.outcome == 'skipped'
+        env:
+          QA_CONSOLE_URL: ${{ inputs.qa_console_url }}
+          QA_RUN_ID: ${{ inputs.qa_run_id }}
+          QA_CONSOLE_TOKEN: ${{ secrets.QA_CONSOLE_TOKEN }}
+        run: |
+          curl -fsS -X POST "$QA_CONSOLE_URL/api/runs/$QA_RUN_ID/events" \
+            -H "Authorization: Bearer $QA_CONSOLE_TOKEN" -H "Content-Type: application/json" \
+            -d '{"events":[{"type":"end","status":"failed"}]}' || true
